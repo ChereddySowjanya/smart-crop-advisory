@@ -1,0 +1,101 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Crop Advisory System</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f9f9f9; }
+    h1 { color: #2e7d32; }
+    .card { background: white; padding: 20px; margin: 20px 0; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    button { background: #2e7d32; color: white; padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; }
+    button:hover { background: #1b5e20; }
+    .result { margin-top: 15px; padding: 10px; background: #e8f5e9; border-left: 4px solid #2e7d32; }
+  </style>
+</head>
+<body>
+  <h1>🌱 Smart Crop Advisory System</h1>
+
+  <!-- Crop Recommendation Form -->
+  <div class="card">
+    <h2>Crop Recommendation</h2>
+    <form id="cropForm">
+      <label>Soil Type:</label>
+      <input type="text" id="soil_type" required><br><br>
+
+      <label>Season:</label>
+      <input type="text" id="season" required><br><br>
+
+      <label>Rainfall (mm last month):</label>
+      <input type="number" id="rainfall" required><br><br>
+
+      <label>Average Temperature (°C):</label>
+      <input type="number" id="temp" required><br><br>
+
+      <label>Market Price Index (1-100):</label>
+      <input type="number" id="price" required><br><br>
+
+      <button type="submit">Recommend Crop</button>
+    </form>
+    <div id="cropResult" class="result" style="display:none;"></div>
+  </div>
+
+  <!-- Disease Detection -->
+  <div class="card">
+    <h2>Plant Disease Detection</h2>
+    <form id="diseaseForm">
+      <input type="file" id="diseaseImage" accept="image/*" required><br><br>
+      <button type="submit">Upload & Detect</button>
+    </form>
+    <div id="diseaseResult" class="result" style="display:none;"></div>
+  </div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+
+    // Crop Recommendation
+    document.getElementById("cropForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        soil_type: document.getElementById("soil_type").value,
+        season: document.getElementById("season").value,
+        rainfall_mm_last_month: parseFloat(document.getElementById("rainfall").value),
+        avg_temp_c: parseFloat(document.getElementById("temp").value),
+        market_price_index: parseFloat(document.getElementById("price").value)
+      };
+
+      const res = await fetch(`${API_BASE}/recommend/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      document.getElementById("cropResult").style.display = "block";
+      document.getElementById("cropResult").innerHTML =
+        `<strong>Recommended Crop:</strong> ${data.recommended_crop}<br>
+         <strong>Expected Price:</strong> ${data.expected_market_price}`;
+    });
+
+    // Disease Detection
+    document.getElementById("diseaseForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fileInput = document.getElementById("diseaseImage");
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      const res = await fetch(`${API_BASE}/detect_disease/`, {
+        method: "POST",
+        body: formData
+      });
+
+      const data = await res.json();
+      document.getElementById("diseaseResult").style.display = "block";
+      document.getElementById("diseaseResult").innerHTML =
+  `<strong>Disease:</strong> ${data.disease}<br>
+   <strong>Confidence:</strong> ${(data.confidence*100).toFixed(2)}%<br>
+   <strong>Advice:</strong> ${data.advice}`;
+    });
+  </script>
+</body>
+</html>
+

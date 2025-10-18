@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Crop Advisory Demo</title>
+</head>
+<body>
+  <h1>🌱 Smart Crop Advisory System</h1>
+
+  <h2>Crop Recommendation</h2>
+  <form id="recForm">
+    Soil: <input id="soil" value="loamy"><br>
+    Season: <input id="season" value="kharif"><br>
+    Rainfall (mm): <input id="rain" value="150"><br>
+    Temp (C): <input id="temp" value="28"><br>
+    <button type="submit">Recommend</button>
+  </form>
+  <pre id="recOut"></pre>
+
+  <h2>Disease Detection</h2>
+  <input type="file" id="img" accept="image/*"><br>
+  <button id="upload">Upload & Detect</button>
+  <pre id="detOut"></pre>
+
+  <script>
+  const API = "http://127.0.0.1:8000";
+
+  document.getElementById("recForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      soil_type: document.getElementById("soil").value,
+      season: document.getElementById("season").value,
+      rainfall_mm_last_month: parseFloat(document.getElementById("rain").value),
+      avg_temp_c: parseFloat(document.getElementById("temp").value),
+      market_price_index: 1.0
+    };
+    const res = await fetch(API + "/recommend/", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+    document.getElementById("recOut").innerText = JSON.stringify(await res.json(), null, 2);
+  });
+
+  document.getElementById("upload").addEventListener("click", async () => {
+    const f = document.getElementById("img").files[0];
+    if (!f) { alert("Choose an image!"); return; }
+    const fd = new FormData();
+    fd.append("file", f, f.name);
+    const res = await fetch(API + "/detect_disease/", { method:"POST", body:fd });
+    document.getElementById("detOut").innerText = JSON.stringify(await res.json(), null, 2);
+  });
+  </script>
+</body>
+</html>
